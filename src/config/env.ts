@@ -7,5 +7,6 @@ dotenv.config({path:path.join(process.cwd(),".env")})
 
 
 export const configData={
-    port:process.env.PORT
+    port:process.env.PORT,
+    connection_string_db:process.env.CONNECTION_STRING_DB
 }
