@@ -1,7 +1,9 @@
 import { pool } from "../../config/db"
+import { configData } from "../../config/env"
 import type { IUserType } from "./auth.interface"
 import bcrypt from "bcrypt"
 
+import jwt from "jsonwebtoken"
 
 
 const createSignUpUser=async(payload:IUserType)=>{
@@ -34,7 +36,49 @@ const createSignUpUser=async(payload:IUserType)=>{
 
 }
 
+const loginUser=async(data:IUserType)=>{
+    // !todo
+    // first email valid or false
+    // valid then email valid or false :return
+    //valid token and data pathabo
+
+
+    const {email,password}=data
+
+    const emailExist=await pool.query(`
+        SELECT * FROM users WHERE email=$1
+        
+        `,[email])
+   
+    // rowCount==0  
+    if(emailExist.rowCount===0){
+        // throw new Error()
+        return 
+    }
+    const passwordValid=await bcrypt.compare(password, emailExist.rows[0].password)
+    
+    if(!passwordValid){
+        return
+    }
+
+
+    const payload={
+        id:emailExist.rows[0].id,
+        email:emailExist.rows[0].email,
+        role:emailExist.rows[0].role
+    }
+    
+    const token= jwt.sign(payload,configData.private_key,{expiresIn:"7d"} )
+    delete emailExist.rows[0].password
+    const user=emailExist.rows[0]
+
+    return {token,user}
+
+
+}
+
 
 export const authService={
-    createSignUpUser
+    createSignUpUser,
+    loginUser
 }
