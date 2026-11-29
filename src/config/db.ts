@@ -23,6 +23,34 @@ export const userCreateToDb =async ()=>{
         
         `)
 
+
+
+    const eventTableCreate=await pool.query(
+        `CREATE TABLE IF NOT EXISTS events(
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description VARCHAR(255) NOT NULL,
+        category VARCHAR(20) NOT NULL,
+        date TIMESTAMPTZ NOT NULL,
+        location VARCHAR(200) NOT NULL,
+        total_seats INT NOT NULL CHECK(total_seats>0),
+        available_seats INT NOT NULL CHECK(available_seats>=0 AND total_seats>=available_seats),
+        price NUMERIC(10,2) NOT NULL CHECK(price>=0),
+        organizer_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+
+
+        
+        )
+        
+        
+        
+        `
+
+
+    )    
+
     console.log("USERS DATABASE CREATED SUCCESSFULLY")    
 
 
