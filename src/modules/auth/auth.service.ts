@@ -1,7 +1,7 @@
 import { pool } from "../../config/db"
 import { configData } from "../../config/env"
 import type { roles } from "../../middleware/auth.middlewareType"
-import type { IEvents, IUserType } from "./auth.interface"
+import type {  IUserType } from "./auth.interface"
 import bcrypt from "bcrypt"
 
 import jwt from "jsonwebtoken"
@@ -79,56 +79,8 @@ const loginUser=async(data:IUserType)=>{
 }
 
 
-
-const createEventToDb=async(payload:IEvents,id:number)=>{
-
-
-    const { title,description,category,date,location,total_seats,price}=payload
-
-
-
-    const result=await pool.query(
-        `INSERT INTO events(
-        title,description,category,date,location,total_seats,available_seats,price,organizer_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[ title,description,category,date,location,total_seats,total_seats,price,id]
-    )
-
-    return result
-
-
-
-}
-
-
-
-
-
-const getALLEventsToDb=async(search:string | undefined)=>{
-
-    if(search){
-        const result=await pool.query(`
-            SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $2 ORDER BY created_at DESC
-            
-            
-            `,[`%${search}%`,`%${search}%`])
-
-        return result    
-    }
-    else{
-        const result=await pool.query(`
-            SELECT * FROM events 
-            
-            
-            `)
-
-        return result    
-    }
-
-
-}
-
 export const authService={
     createSignUpUser,
-    loginUser,
-    createEventToDb,
-    getALLEventsToDb
+    loginUser
+    
 }
