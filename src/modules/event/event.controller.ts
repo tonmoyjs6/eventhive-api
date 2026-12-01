@@ -36,7 +36,7 @@ const getAllEvents=async(req:Request,res:Response)=>{
     res.status(201).json({
       success: true,
       message: "Events retrieved successfully",
-      data: [result.rows[0]]
+      data: [result.rows]
     });
   } catch (error) {
     console.log(error);
@@ -91,12 +91,39 @@ const updateEvent=async(req:Request,res:Response)=>{
   
     
     const result = await eventService.updateEventUsingPatch(req.body,id as string,req.user)
-  
+    
+
+    
 
     res.status(200).json({
       success: true,
       message: "Events updated successfully",
-      data: result
+      data: result?.rows[0]
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(400).json();
+  }
+
+
+}
+
+
+
+const deleteEvent=async(req:Request,res:Response)=>{
+
+  
+  try {
+    const {id}=req.params
+  
+    
+    const result = await eventService.deleteEventById(id as string,req.user)
+    
+  
+    res.status(201).json({
+      success: true,
+      message: "Events deleted successfully",
+      data: null
     });
   } catch (error) {
     console.log(error);
@@ -110,5 +137,6 @@ export const eventController={
     createEvent,
     getAllEvents,
     getEvent,
-    updateEvent
+    updateEvent,
+    deleteEvent
 }

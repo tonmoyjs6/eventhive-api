@@ -13,8 +13,9 @@ router.get("/:id",eventController.getEvent)
 
 
 
-
 router.patch("/:id",authMiddleWare("organizer"),eventController.updateEvent)
+
+router.delete("/:id",authMiddleWare("organizer"),eventController.deleteEvent)
 
 
 

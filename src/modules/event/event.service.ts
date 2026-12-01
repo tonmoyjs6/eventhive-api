@@ -1,4 +1,5 @@
 import { pool } from "../../config/db"
+import { availableSeats } from '../../utils/event';
 import type { IEvents } from "./event.interface"
 
 
@@ -89,7 +90,10 @@ const getEventBySingleId=async(id:string)=>{
 
 const updateEventUsingPatch=async(payload:any,id:string,user:any)=>{
     const {id:userId,email}=user
+
     
+
+const {title, description, category, date, location, total_seats, price}=payload
 
     const eventExist= await pool.query(
         `SELECT * FROM events WHERE id=$1`,[id]
@@ -98,19 +102,120 @@ const updateEventUsingPatch=async(payload:any,id:string,user:any)=>{
      return
    }
 
-   const organizerExist= await pool.query(`
-    SELECT * FROM users WHERE id=$1
-    `,[userId])
 
-   if(organizerExist.rows[0].email!==email){
-    return
+   if(eventExist.rows[0].organizer_id!==userId){
+    return 
    }
+
+//    todo
+// count the confirmed ticket
+// req.body jodi total_seats thake
+
+
+
+let countToConfirmedTicket= await pool.query(
+    `SELECT SUM(tickets_booked) FROM bookings WHERE 
+    status='confirmed' AND event_id=$1`,[id]
+)
+
+
+let alreadySeats
+let sell=Number(countToConfirmedTicket.rows[0].sum ??0)
+
+
+if(total_seats !==undefined){
+
+
+if(sell==null){
+    alreadySeats=availableSeats(0,Number(total_seats))
 }
+
+else{
+    alreadySeats=availableSeats(sell,Number(total_seats))
+}
+
+}
+else{
+    alreadySeats=null
+}
+
+
+console.log(sell,total_seats,alreadySeats)
+
+if(total_seats===0){
+    return
+}
+
+
+
+
+if(total_seats){
+    alreadySeats=availableSeats(countToConfirmedTicket.rows[0].sum,total_seats)
+    
+
+}
+
+
+const result=await pool.query(
+    `UPDATE events 
+        SET
+    title=COALESCE($1,title),    
+    description=COALESCE($2,description),
+    category=COALESCE($3,category),
+    date=COALESCE($4,date),
+    location=COALESCE($5,location),
+    total_seats=COALESCE($6,total_seats),
+    available_seats=COALESCE($7,available_seats),
+   
+    price=COALESCE($8,price)
+
+    WHERE id=$9
+
+    RETURNING *
+
+    
+    
+    
+    `,[title, description, category, date, 
+        location,total_seats,alreadySeats,price,id]
+)
+
+
+return result
+   
+}
+
+
+const deleteEventById=async(id:string,user:any)=>{
+    
+
+    const confirmedBokkingExist= await pool.query(
+        `SELECT status FROM bookings WHERE event_id=$1 and status='confirmed'`,[id]
+    )
+
+    
+    if(confirmedBokkingExist.rowCount ===0){
+        const result= await pool.query(`
+
+            DELETE FROM events WHERE id=$1
+            
+            `,[id])
+
+    }
+    else{
+        return
+    }
+
+
+
+}
+
 
 export const eventService={
     createEventToDb,
     getALLEventsToDb,
     getEventBySingleId,
-    updateEventUsingPatch
+    updateEventUsingPatch,
+    deleteEventById
 
 }
