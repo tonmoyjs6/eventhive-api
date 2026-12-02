@@ -201,6 +201,8 @@ const deleteEventById=async(id:string,user:any)=>{
             
             `,[id])
 
+            
+
     }
     else{
         return
