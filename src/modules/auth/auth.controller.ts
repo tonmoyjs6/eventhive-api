@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 
 import { authService } from "./auth.service";
 import { sendResponse } from "../../utils/sendResponse";
@@ -6,29 +6,27 @@ import { sendResponse } from "../../utils/sendResponse";
 
 // user registration
 
-const signup = async (req: Request, res: Response) => {
+const signup = async (req: Request, res: Response,next:NextFunction) => {
   try {
     const result = await authService.createSignUpUser(req.body);
    
 
     sendResponse(res,200,true,"User registered successfully",result.rows[0])
   } catch (error) {
-    console.log(error);
-    res.status(400).json();
+     next(error)
   }
 };
 
 
 // user login
-const login = async (req: Request, res: Response) => {
+const login = async (req: Request, res: Response,next:NextFunction) => {
   try {
     const result = await authService.loginUser(req.body);
 
    
     sendResponse(res,200,true,"Login successful",result)
   } catch (error) {
-    console.log(error);
-    res.status(400).json();
+     next(error)
   }
 };
 

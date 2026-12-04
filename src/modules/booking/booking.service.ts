@@ -1,6 +1,7 @@
 import { log } from "console";
 import { pool } from "../../config/db";
 import { availableSeats } from '../../utils/event';
+import AppError from "../../utils/appError";
 
 const createBookingToDb = async (payload: any, user: any) => {
   const { event_id, tickets_booked } = payload;
@@ -19,7 +20,7 @@ const createBookingToDb = async (payload: any, user: any) => {
 
   
   if (findEvent.rowCount== 0) {
-    throw new Error("row te kisu nai")
+    throw new AppError("Not Found",404 )
   }
 
 
@@ -28,26 +29,24 @@ const createBookingToDb = async (payload: any, user: any) => {
   if (findEvent.rows[0].organizer_id === user.id) {
    
 
-    throw new Error("nai kesu")
+    throw new AppError("Forbidden",403)
   }
 
   const newDate = new Date();
 
   if (new Date(findEvent.rows[0].date) < newDate) {
-    return;
+     throw new AppError("Bad Request",400)
   }
 
   if (findEvent.rows[0].available_seats < Number(tickets_booked)) {
-    // 400 Bad Request
-    return;
+    throw new AppError("Bad Request",400)
   }
 
   const total_price = findEvent.rows[0].price * Number(tickets_booked);
-  // console.log(total_price);
+
   const decrement = findEvent.rows[0].available_seats - Number(tickets_booked);
 
-  console.log(decrement)
-  // console.log(event_id, user.id, tickets_booked, total_price);
+
   const result = await pool.query(
     `INSERT INTO bookings(event_id,attendee_id,tickets_booked,total_price)
 
@@ -77,14 +76,10 @@ const createBookingToDb = async (payload: any, user: any) => {
 };
 
 const getUserBookings = async (user: any) => {
-  // const bookings= await pool.query(`
-  //     SELECT * from bookings WHERE attendee_id=$1 ORDER BY created_at DESC
 
-  //     `,[user.id])
-
-  //  const events= await pool.query(
-  //     `SELECT * from events WHERE id=$1`,[bookings.rows[0].event_id]
-  //  )
+  if(!user){
+    throw new AppError("missing/invalid token",401)
+  }
 
   const query = await pool.query(
     `
@@ -126,25 +121,25 @@ const cancelBookingTodb=async(id:string,user:any)=>{
 
 
 const {id:userId}=user
-console.log(user)
+
 
 const booking= await pool.query(
   `SELECT * FROM bookings WHERE id=$1`,[id]
 )
 
-console.log(booking)
+
 if(booking.rowCount===0){
-  throw new Error(" 405Not Found.")
+  throw new AppError(" booking not found ",404)
 }
 
 if(booking.rows[0].attendee_id !==userId ){
-  throw new Error(" 406 Not Found.")
+   throw new AppError(" invalid id",400)
 }
 
 if(booking.rows[0].status=="cancelled"){
-  throw new Error(" 407 Not Found.")
+  throw new AppError(" already cancelled",409)
 }
-// If the event date has already passed, return 400 Bad Request (a booking cannot be cancelled after the event has started).
+
 
 const event= await pool.query(
   `SELECT * from events WHERE id=$1`,[booking.rows[0].event_id]
@@ -155,10 +150,10 @@ const todaydate=new Date()
 
 if(event.rows[0].date<= todaydate){
 
-  throw new Error("passed event hoye gece cancelled kora jabe na")
+   throw new AppError(" event already passed  ",400)
 }
 
-// console.log(booking)
+
 
 
 
@@ -169,7 +164,7 @@ console.log(totalSeats,availableSeats)
 if(totalSeats <= availableSeats){
   
 
-  throw new Error(" not update because available seats greater than total_seats")
+  throw new AppError("Conflict",409)
 }
 const updateBooking=await pool.query(
   `UPDATE bookings 

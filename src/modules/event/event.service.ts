@@ -1,4 +1,5 @@
 import { pool } from "../../config/db"
+import AppError from "../../utils/appError";
 import { availableSeats } from '../../utils/event';
 import type { IEvents } from "./event.interface"
 
@@ -8,7 +9,9 @@ const createEventToDb=async(payload:IEvents,id:number)=>{
 
     const { title,description,category,date,location,total_seats,price}=payload
 
-
+    if(!title || !description || !category || !date || !location || !total_seats || !price){
+        throw new AppError("validation failure",400)
+    }
 
     const result=await pool.query(
         `INSERT INTO events(
@@ -53,18 +56,29 @@ const getALLEventsToDb=async(search:string | undefined)=>{
 
 const getEventBySingleId=async(id:string)=>{
 
+    if(!id){
+        throw new AppError(" invalid id",400)
+    }
+
     const getEvents=await pool.query(
         `SELECT * FROM events WHERE id=$1`,[id]
     )
 
-    // delete getEvents.rows[0].created_at
-    // delete getEvents.rows[0].updated_at
+   if(getEvents.rowCount===0){
+        throw new AppError("event not found",404)
+   }
 
 
     const getOrganizer= await pool.query(
         `SELECT * FROM users WHERE id=${getEvents.rows[0].organizer_id}`
     )
     
+     if(getOrganizer.rowCount===0){
+        throw new AppError(" invalid id",400)
+    }
+
+
+
     delete getOrganizer.rows[0].password
     delete getOrganizer.rows[0].role
     delete getOrganizer.rows[0].created_at
@@ -95,21 +109,24 @@ const updateEventUsingPatch=async(payload:any,id:string,user:any)=>{
 
 const {title, description, category, date, location, total_seats, price}=payload
 
+
+if(!title || !description || !category || !date || !location || !total_seats || !price){
+        throw new AppError("validation failure",400)
+    }
+
     const eventExist= await pool.query(
         `SELECT * FROM events WHERE id=$1`,[id]
     )
    if(eventExist.rowCount==0){
-     return
+      throw new AppError("event not found",404)
    }
 
 
    if(eventExist.rows[0].organizer_id!==userId){
-    return 
+     throw new AppError(" not the owner",403)
    }
 
-//    todo
-// count the confirmed ticket
-// req.body jodi total_seats thake
+
 
 
 
@@ -205,7 +222,7 @@ const deleteEventById=async(id:string,user:any)=>{
 
     }
     else{
-        return
+        throw new AppError(" event has confirmed bookings",400)
     }
 
 

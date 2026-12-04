@@ -5,13 +5,28 @@ import type {  IUserType } from "./auth.interface"
 import bcrypt from "bcrypt"
 
 import jwt from "jsonwebtoken"
+import AppError from "../../utils/appError"
 
 
 const createSignUpUser=async(payload:IUserType)=>{
 
     const {name,email,password,role}=payload
     const hashPassword=await bcrypt.hash(password,12)
-    
+
+
+    if(!name || !email || !password || !role){
+        throw new AppError("validation failure",400)
+    }
+
+    const emailExist= await pool.query(`
+        SELECT * FROM users WHERE email=$1
+        
+        `,[email])
+
+
+    if(emailExist.rows.length> 0){
+        throw new AppError("email already registered",409)
+    }
 
     const result= await pool.query(
         `
@@ -38,13 +53,14 @@ const createSignUpUser=async(payload:IUserType)=>{
 }
 
 const loginUser=async(data:IUserType)=>{
-    // !todo
-    // first email valid or false
-    // valid then email valid or false :return
-    //valid token and data pathabo
+ 
 
 
     const {email,password}=data
+
+    if(!email || password){
+        throw new AppError("validation failure",400)
+    }
 
     const emailExist=await pool.query(`
         SELECT * FROM users WHERE email=$1
@@ -53,13 +69,13 @@ const loginUser=async(data:IUserType)=>{
    
     // rowCount==0  
     if(emailExist.rowCount===0){
-        // throw new Error()
-        return 
+        
+        throw new AppError("invalid email or password",401)
     }
     const passwordValid=await bcrypt.compare(password, emailExist.rows[0].password)
     
     if(!passwordValid){
-        return
+         throw new AppError("validation failure",400)
     }
 
 

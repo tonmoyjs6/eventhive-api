@@ -1,8 +1,8 @@
-import type{ Request,Response } from "express"
+import type{ NextFunction, Request,Response } from "express"
 import { bookingService } from "./booking.service";
 import { sendResponse } from "../../utils/sendResponse";
 
-const createBooking=async(req:Request,res:Response)=>{
+const createBooking=async(req:Request,res:Response,next:NextFunction)=>{
 
 
      try {
@@ -15,14 +15,13 @@ const createBooking=async(req:Request,res:Response)=>{
         
     sendResponse(res,201,true,"Booking created successfully",result?.rows[0])
       } catch (error) {
-        console.log(error);
-        res.status(400).json();
+        next(error)
       }
 
 }
 
 
-const getUserBookings=async(req:Request,res:Response)=>{
+const getUserBookings=async(req:Request,res:Response,next:NextFunction)=>{
 
 
   
@@ -37,15 +36,14 @@ const getUserBookings=async(req:Request,res:Response)=>{
       sendResponse(res,200,true,"Bookings retrieved successfully",result)
 
       } catch (error) {
-        console.log(error);
-        res.status(400).json();
+       next(error)
       }
 
   
 
 }
 
-const cancelBooking=async(req:Request,res:Response)=>{
+const cancelBooking=async(req:Request,res:Response,next:NextFunction)=>{
   
      try {
         const {id}=req.params
@@ -58,8 +56,7 @@ const cancelBooking=async(req:Request,res:Response)=>{
       sendResponse(res,200,true,"Booking cancelled successfully",result.rows[0])
 
       } catch (error) {
-        console.log(error);
-        res.status(400).json();
+       next(error)
       }
 
 
